@@ -1,0 +1,817 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Simulasi Investasi SPKLU</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#F3F6F1;
+    --surface:#FFFFFF;
+    --surface-soft:#EDF3EA;
+    --ink:#0E2019;
+    --ink-soft:#526158;
+    --ink-faint:#8A968E;
+    --primary:#0E3B2E;
+    --primary-light:#1D6249;
+    --leaf:#2FA36E;
+    --leaf-soft:#DCEEE2;
+    --volt:#C6F13F;
+    --volt-deep:#8FBE1E;
+    --sky:#1E9BB8;
+    --sky-soft:#DCF1F5;
+    --amber:#DC8A2A;
+    --danger:#C24A3D;
+    --line:#DEE6DA;
+    --radius:18px;
+    --shadow: 0 1px 2px rgba(14,32,25,.04), 0 8px 24px rgba(14,32,25,.06);
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:'Inter',sans-serif; line-height:1.5; -webkit-font-smoothing:antialiased;
+  }
+  h1,h2,h3,.display{font-family:'Space Grotesk',sans-serif; letter-spacing:-0.01em;}
+  .mono{font-family:'JetBrains Mono',monospace;}
+  a{color:inherit}
+
+  /* ---------- background energy texture ---------- */
+  .grain{
+    position:fixed; inset:0; pointer-events:none; z-index:0; opacity:.5;
+    background-image: radial-gradient(circle at 15% 20%, rgba(47,163,110,.07), transparent 40%),
+                       radial-gradient(circle at 85% 75%, rgba(30,155,184,.08), transparent 45%);
+  }
+
+  /* ---------- header ---------- */
+  header{
+    position:sticky; top:0; z-index:50; background:rgba(243,246,241,.86); backdrop-filter:blur(10px);
+    border-bottom:1px solid var(--line);
+  }
+  .header-inner{
+    max-width:1180px; margin:0 auto; padding:16px 24px; display:flex; align-items:center; justify-content:space-between;
+  }
+  .brand{display:flex; align-items:center; gap:10px; font-family:'Space Grotesk'; font-weight:700; font-size:18px; color:var(--primary);}
+  .brand .bolt{
+    width:26px;height:26px; border-radius:8px; background:var(--primary); display:flex; align-items:center; justify-content:center;
+  }
+  .brand .bolt svg{width:15px;height:15px;fill:var(--volt);}
+  nav{display:flex; gap:28px; font-size:14px; font-weight:500; color:var(--ink-soft);}
+  nav a{text-decoration:none; transition:color .15s}
+  nav a:hover{color:var(--primary)}
+
+  /* ---------- hero ---------- */
+  .hero{max-width:1180px; margin:0 auto; padding:64px 24px 40px; position:relative; z-index:1;}
+  .eyebrow{
+    display:inline-flex; align-items:center; gap:8px; font-size:12.5px; font-weight:600; letter-spacing:.04em;
+    text-transform:uppercase; color:var(--leaf); background:var(--leaf-soft); padding:6px 12px; border-radius:100px; margin-bottom:20px;
+  }
+  .eyebrow .dot{width:6px;height:6px;border-radius:50%;background:var(--leaf); animation:pulse 1.8s infinite;}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+  .hero h1{font-size:44px; font-weight:700; max-width:820px; margin:0 0 16px; color:var(--primary); line-height:1.08;}
+  .hero p.lead{font-size:17px; color:var(--ink-soft); max-width:620px; margin:0 0 8px;}
+
+  .flow-line{height:3px; width:100%; margin:32px 0 0; border-radius:3px; overflow:hidden; position:relative;
+    background:linear-gradient(90deg,var(--primary),var(--leaf),var(--sky),var(--volt),var(--leaf),var(--primary));
+    background-size:200% 100%; animation:flow 6s linear infinite;}
+  @keyframes flow{0%{background-position:0% 0}100%{background-position:200% 0}}
+
+  /* ---------- layout ---------- */
+  .wrap{max-width:1180px; margin:0 auto; padding:8px 24px 80px; position:relative; z-index:1;}
+  .grid{display:grid; grid-template-columns:380px 1fr; gap:24px; align-items:start;}
+  @media (max-width:980px){.grid{grid-template-columns:1fr}}
+
+  .card{
+    background:var(--surface); border:1px solid var(--line); border-radius:var(--radius); box-shadow:var(--shadow);
+    padding:24px;
+  }
+  .panel{position:sticky; top:88px;}
+  @media (max-width:980px){.panel{position:static}}
+
+  .section-title{font-size:13px; font-weight:700; text-transform:uppercase; letter-spacing:.06em; color:var(--primary); margin:0 0 16px; display:flex; align-items:center; gap:8px;}
+  .section-title::before{content:''; width:16px; height:2px; background:var(--volt-deep); display:inline-block; border-radius:2px;}
+
+  .field{margin-bottom:20px;}
+  .field label{display:block; font-size:13px; font-weight:600; color:var(--ink); margin-bottom:8px;}
+  .field .hint{font-size:12px; color:var(--ink-faint); margin-top:6px;}
+
+  select, input[type=number], input[type=text]{
+    width:100%; padding:11px 12px; border-radius:10px; border:1.5px solid var(--line); background:var(--surface-soft);
+    font-family:'Inter'; font-size:14px; color:var(--ink); transition:border-color .15s;
+  }
+  select:focus, input:focus{outline:none; border-color:var(--leaf);}
+
+  .btn-group{display:grid; grid-template-columns:repeat(4,1fr); gap:8px;}
+  .btn-choice{
+    padding:10px 4px; text-align:center; border-radius:10px; border:1.5px solid var(--line); background:var(--surface-soft);
+    font-family:'JetBrains Mono'; font-size:13px; font-weight:700; color:var(--ink-soft); cursor:pointer; transition:all .15s;
+  }
+  .btn-choice:hover{border-color:var(--leaf);}
+  .btn-choice.active{background:var(--primary); border-color:var(--primary); color:var(--volt);}
+
+  .radio-row{display:flex; flex-direction:column; gap:8px;}
+  .radio-opt{
+    display:flex; align-items:flex-start; gap:10px; padding:10px 12px; border-radius:10px; border:1.5px solid var(--line);
+    cursor:pointer; font-size:13.5px; transition:border-color .15s; background:var(--surface-soft);
+  }
+  .radio-opt:hover{border-color:var(--leaf)}
+  .radio-opt input{margin-top:3px;}
+  .radio-opt .t{font-weight:600; color:var(--ink)}
+  .radio-opt .d{color:var(--ink-faint); font-size:12px; display:block; margin-top:2px;}
+
+  .checkbox-row{display:flex; align-items:center; gap:9px; font-size:13px; color:var(--ink-soft); padding:10px 12px; background:var(--surface-soft); border-radius:10px; border:1.5px solid var(--line);}
+
+  .machine-row{
+    background:var(--surface-soft); border:1.5px solid var(--line); border-radius:12px; padding:14px; margin-bottom:10px;
+  }
+  .machine-row-head{display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;}
+  .machine-row-head .tag-num{font-size:11.5px; font-weight:700; color:var(--primary); text-transform:uppercase; letter-spacing:.03em;}
+  .machine-row .remove-btn{
+    background:none; border:none; color:var(--ink-faint); cursor:pointer; font-size:16px; line-height:1; padding:2px 6px; border-radius:6px;
+  }
+  .machine-row .remove-btn:hover{color:var(--danger); background:#FBE7E3;}
+  .machine-row-grid{display:grid; grid-template-columns:1fr 70px; gap:8px; margin-bottom:8px;}
+  .machine-row select, .machine-row input[type=number]{padding:9px 10px; font-size:13px; background:var(--surface);}
+  .machine-row input[type=text]{padding:9px 10px; font-size:13px; background:var(--surface); margin-bottom:8px;}
+  .machine-row .checkbox-row{padding:8px 10px; font-size:12px; background:var(--surface);}
+  .machine-row .cap-label{font-size:11px; color:var(--ink-faint); margin-bottom:4px; display:block;}
+
+  /* sliders */
+  .slider-block{margin-bottom:18px;}
+  .slider-head{display:flex; justify-content:space-between; align-items:baseline; margin-bottom:8px;}
+  .slider-head .name{font-size:13px; font-weight:600;}
+  .slider-head .val{font-family:'JetBrains Mono'; font-weight:700; font-size:15px;}
+  input[type=range]{
+    -webkit-appearance:none; width:100%; height:6px; border-radius:6px; background:var(--line); outline:none;
+  }
+  input[type=range]::-webkit-slider-thumb{
+    -webkit-appearance:none; width:18px; height:18px; border-radius:50%; background:var(--primary);
+    border:3px solid var(--volt); cursor:pointer; box-shadow:0 2px 6px rgba(14,59,46,.4);
+  }
+  input[type=range]::-moz-range-thumb{width:18px; height:18px; border-radius:50%; background:var(--primary); border:3px solid var(--volt); cursor:pointer;}
+  .range-note{font-size:11px; color:var(--ink-faint); margin-top:4px;}
+
+  .sum-bar{
+    margin-top:14px; padding:12px 14px; border-radius:12px; background:var(--leaf-soft); border:1.5px solid transparent;
+    display:flex; justify-content:space-between; align-items:center; transition:all .2s;
+  }
+  .sum-bar.invalid{background:#FBE7E3; border-color:var(--danger);}
+  .sum-bar .label{font-size:12.5px; font-weight:600; color:var(--primary);}
+  .sum-bar.invalid .label{color:var(--danger);}
+  .sum-bar .total{font-family:'JetBrains Mono'; font-weight:700; font-size:18px; color:var(--primary);}
+  .sum-bar.invalid .total{color:var(--danger);}
+  .warn-msg{font-size:12px; color:var(--danger); margin-top:8px; display:none; line-height:1.4;}
+  .warn-msg.show{display:block;}
+
+  /* results */
+  .stat-grid{display:grid; grid-template-columns:repeat(3,1fr); gap:16px; margin-bottom:20px;}
+  @media (max-width:700px){.stat-grid{grid-template-columns:1fr 1fr}}
+  .stat{
+    background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:18px;
+  }
+  .stat .k{font-size:11.5px; font-weight:600; text-transform:uppercase; letter-spacing:.04em; color:var(--ink-faint); margin-bottom:8px;}
+  .stat .v{font-family:'Space Grotesk'; font-weight:700; font-size:22px; color:var(--primary);}
+  .stat .v small{font-size:13px; font-weight:500; color:var(--ink-faint)}
+  .stat.hero-stat{background:linear-gradient(135deg,var(--primary),var(--primary-light)); border:none;}
+  .stat.hero-stat .k{color:rgba(198,241,63,.8)}
+  .stat.hero-stat .v{color:#fff}
+  .stat.hero-stat .v small{color:rgba(255,255,255,.6)}
+
+  table{width:100%; border-collapse:collapse; font-size:13.5px;}
+  th{text-align:left; font-size:11.5px; text-transform:uppercase; letter-spacing:.03em; color:var(--ink-faint); font-weight:600; padding:8px 10px; border-bottom:1.5px solid var(--line);}
+  td{padding:10px 10px; border-bottom:1px solid var(--line); color:var(--ink-soft);}
+  tr.total-row td{font-weight:700; color:var(--primary); border-top:2px solid var(--primary); border-bottom:none; font-family:'JetBrains Mono';}
+  td.num, th.num{text-align:right; font-family:'JetBrains Mono';}
+  .tag{display:inline-block; padding:2px 8px; border-radius:100px; font-size:10.5px; font-weight:700; letter-spacing:.02em;}
+  .tag.ok{background:var(--leaf-soft); color:var(--leaf);}
+  .tag.warn{background:#FCEFD9; color:var(--amber);}
+
+  .note-box{
+    display:flex; gap:12px; padding:14px 16px; border-radius:12px; margin-top:14px; font-size:13px; line-height:1.5;
+  }
+  .note-box.info{background:var(--sky-soft); color:#0F6479;}
+  .note-box.gardu-on{background:#FCEFD9; color:#8A5A15;}
+  .note-box.gardu-off{background:var(--leaf-soft); color:var(--primary);}
+  .note-box svg{flex-shrink:0; width:18px; height:18px; margin-top:1px;}
+
+  .chart-wrap{margin-top:18px;}
+  .chart-legend{display:flex; gap:18px; font-size:12px; color:var(--ink-soft); margin-top:10px;}
+  .chart-legend span{display:flex; align-items:center; gap:6px;}
+  .chart-legend i{width:10px;height:10px;border-radius:3px; display:inline-block;}
+
+  .divider{height:1px; background:var(--line); margin:24px 0;}
+
+  /* SPKLU Center section */
+  .center-section{margin-top:56px;}
+  .center-grid{display:grid; grid-template-columns:repeat(4,1fr); gap:16px; margin-top:20px;}
+  @media (max-width:900px){.center-grid{grid-template-columns:1fr 1fr}}
+  .center-card{
+    background:var(--surface); border:1px solid var(--line); border-radius:16px; padding:20px;
+    display:flex; flex-direction:column; gap:10px;
+  }
+  .center-card .icon{
+    width:38px;height:38px; border-radius:10px; background:var(--primary); display:flex; align-items:center; justify-content:center;
+  }
+  .center-card .icon svg{width:19px;height:19px; fill:none; stroke:var(--volt); stroke-width:1.8;}
+  .center-card h3{font-size:15px; margin:0; color:var(--primary);}
+  .center-card p{font-size:13px; color:var(--ink-soft); margin:0; line-height:1.5;}
+  .badge-est{
+    display:inline-flex; align-self:flex-start; align-items:center; gap:6px; margin-top:2px; padding:5px 10px; border-radius:100px;
+    background:var(--volt); color:var(--primary); font-family:'JetBrains Mono'; font-weight:700; font-size:12.5px;
+  }
+
+  footer{max-width:1180px; margin:40px auto 0; padding:28px 24px; border-top:1px solid var(--line); font-size:12px; color:var(--ink-faint); position:relative; z-index:1;}
+  footer .assum{margin-top:10px; line-height:1.7;}
+
+  .cta-row{display:flex; gap:10px; margin-top:4px;}
+  .btn-primary{
+    flex:1; background:var(--primary); color:#fff; border:none; padding:13px 18px; border-radius:12px; font-weight:600;
+    font-size:14px; cursor:pointer; transition:transform .1s, background .15s; font-family:'Inter';
+  }
+  .btn-primary:hover{background:var(--primary-light);}
+  .btn-primary:active{transform:scale(.98);}
+  .btn-ghost{
+    background:var(--surface-soft); color:var(--ink-soft); border:1.5px solid var(--line); padding:13px 16px; border-radius:12px;
+    font-weight:600; font-size:13px; cursor:pointer;
+  }
+  .btn-ghost:hover{border-color:var(--leaf); color:var(--primary);}
+</style>
+</head>
+<body>
+<div class="grain"></div>
+
+<header>
+  <div class="header-inner">
+    <div class="brand">
+      <div class="bolt"><svg viewBox="0 0 24 24"><path d="M13 2 3 14h7l-1 8 11-14h-8l1-6z"/></svg></div>
+      SPKLU Invest
+    </div>
+    <nav>
+      <a href="#simulasi">Simulasi</a>
+      <a href="#center">SPKLU Center</a>
+      <a href="#asumsi">Asumsi &amp; Sumber</a>
+    </nav>
+  </div>
+</header>
+
+<div class="hero">
+  <div class="eyebrow"><span class="dot"></span>Kalkulator Kemitraan SPKLU</div>
+  <h1>Simulasi Investasi SPKLU</h1>
+  <p class="lead">Pilih kapasitas mesin, jumlah unit, dan lokasi — dashboard ini menghitung kebutuhan modal, lahan, dan proyeksi pendapatan sesuai skema bagi hasil yang Anda tentukan.</p>
+  <div class="flow-line"></div>
+</div>
+
+<div class="wrap" id="simulasi">
+  <div class="grid">
+
+    <!-- ============ INPUT PANEL ============ -->
+    <div class="card panel">
+      <div class="section-title">1 · Spesifikasi Mesin</div>
+
+      <div class="field">
+        <label>Kombinasi Mesin yang Dipasang</label>
+        <div class="hint" style="margin-top:0;margin-bottom:10px;">Satu lokasi bisa memasang beberapa kapasitas sekaligus, mis. 2 unit 60 kW + 1 unit 120 kW = 240 kW total.</div>
+        <div id="machineList"></div>
+        <button type="button" class="btn-ghost" id="addMachineBtn" style="width:100%; margin-top:4px;">+ Tambah Kombinasi Mesin</button>
+        <div class="hint" id="totalCapHint" style="margin-top:10px;">Total kapasitas terpasang: 60 kW</div>
+      </div>
+
+      <div class="divider"></div>
+      <div class="section-title">2 · Lokasi Pemasangan</div>
+      <div class="field">
+        <label>Provinsi</label>
+        <select id="province"></select>
+        <div class="hint" id="unitHint"></div>
+      </div>
+
+      <div class="field" style="margin-bottom:14px;">
+        <label>Rata-rata Transaksi/Hari (vs realisasi PLN)</label>
+        <div class="slider-head" style="margin-bottom:2px;">
+          <span class="val mono" id="transVal" style="font-size:13px;">–</span>
+          <span class="val mono" id="transDelta" style="font-size:12px;"></span>
+        </div>
+        <input type="range" id="transSlider" min="50" max="150" value="100" step="5">
+        <div class="range-note">Geser untuk uji skenario 50%–150% dari rata-rata realisasi PLN pada lokasi &amp; kapasitas terpilih.</div>
+      </div>
+
+      <div class="field">
+        <label>Rata-rata kWh/Transaksi (vs realisasi PLN)</label>
+        <div class="slider-head" style="margin-bottom:2px;">
+          <span class="val mono" id="kwhVal" style="font-size:13px;">–</span>
+          <span class="val mono" id="kwhDelta" style="font-size:12px;"></span>
+        </div>
+        <input type="range" id="kwhSlider" min="50" max="150" value="100" step="5">
+        <div class="range-note">Geser untuk uji skenario 50%–150% dari rata-rata realisasi PLN pada lokasi &amp; kapasitas terpilih.</div>
+      </div>
+
+      <div class="divider"></div>
+      <div class="section-title">3 · Skema Kemitraan</div>
+      <div class="field">
+        <div class="radio-row" id="schemeGroup">
+          <label class="radio-opt"><input type="radio" name="scheme" value="1"><span><span class="t">Skema 1</span><span class="d">EV Charger: PLN · Lahan: Mitra · Platform: PLN. Anda berperan sebagai pemilik lahan.</span></span></label>
+          <label class="radio-opt"><input type="radio" name="scheme" value="2" checked><span><span class="t">Skema 2</span><span class="d">EV Charger &amp; Lahan: Mitra (Anda) · Platform: PLN. Anda menerima kedua porsi bagi hasil.</span></span></label>
+          <label class="radio-opt"><input type="radio" name="scheme" value="3"><span><span class="t">Skema 3</span><span class="d">EV Charger: Mitra 1 · Lahan: Mitra 2 (terpisah) · Platform: PLN.</span></span></label>
+        </div>
+      </div>
+      <div class="field" id="subRoleField" style="display:none;">
+        <label>Peran Anda pada Skema 3</label>
+        <div class="radio-row">
+          <label class="radio-opt"><input type="radio" name="subrole" value="ev" checked><span><span class="t">Mitra 1 — Pemilik EV Charger</span></span></label>
+          <label class="radio-opt"><input type="radio" name="subrole" value="lahan"><span><span class="t">Mitra 2 — Pemilik Lahan</span></span></label>
+        </div>
+      </div>
+
+      <div class="divider"></div>
+      <div class="section-title">4 · Persentase Bagi Hasil</div>
+
+      <div class="note-box gardu-off" id="skema2Note" style="display:none; margin-top:0; margin-bottom:16px;">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg>
+        <div>Skema 2: EV Charger &amp; Lahan dimiliki mitra yang sama, sehingga porsi bagi hasil mitra ditetapkan tetap <b>98%</b> (platform fee 2%) — slider di bawah tidak berlaku dan tidak dapat digeser.</div>
+      </div>
+
+      <div class="slider-block" id="evSliderBlock">
+        <div class="slider-head"><span class="name">Pemilik EV Charger</span><span class="val mono" id="evVal">78%</span></div>
+        <input type="range" id="evSlider" min="60" max="78" value="78" step="1">
+        <div class="range-note">Rentang 60% – 78%</div>
+      </div>
+      <div class="slider-block" id="lahanSliderBlock">
+        <div class="slider-head"><span class="name">Pemilik Lahan</span><span class="val mono" id="lahanVal">20%</span></div>
+        <input type="range" id="lahanSlider" min="15" max="25" value="20" step="1">
+        <div class="range-note">Rentang 15% – 25%</div>
+      </div>
+      <div class="slider-block" style="margin-bottom:0;">
+        <div class="slider-head"><span class="name">Platform Fee (tetap)</span><span class="val mono">2%</span></div>
+        <input type="range" min="2" max="2" value="2" disabled style="opacity:.4;">
+      </div>
+
+      <div class="sum-bar" id="sumBar">
+        <span class="label">Total bagi hasil</span>
+        <span class="total mono" id="sumTotal">100%</span>
+      </div>
+      <div class="warn-msg" id="sumWarn">Total belum 100%. Contoh yang tidak valid: Pemilik Lahan 25% + Pemilik EV Charger 75% = 102% (melebihi 100% karena ada platform fee 2%). Geser slider hingga totalnya tepat 100%.</div>
+
+    </div>
+
+    <!-- ============ RESULTS PANEL ============ -->
+    <div>
+
+      <div class="stat-grid">
+        <div class="stat hero-stat">
+          <div class="k">Payback Period</div>
+          <div class="v" id="statPayback">–</div>
+          <div class="v" id="statPaybackSub" style="font-size:12px; font-weight:500; margin-top:4px;"></div>
+        </div>
+        <div class="stat">
+          <div class="k">Total CAPEX</div>
+          <div class="v" id="statCapex">–</div>
+        </div>
+        <div class="stat">
+          <div class="k">Kebutuhan Lahan</div>
+          <div class="v" id="statLand">–</div>
+        </div>
+      </div>
+
+      <!-- CAPEX -->
+      <div class="card" style="margin-bottom:20px;">
+        <div class="section-title">Rincian CAPEX</div>
+        <table>
+          <thead><tr><th>Komponen</th><th class="num">Biaya / Mesin</th><th class="num">Qty</th><th class="num">Subtotal</th></tr></thead>
+          <tbody id="capexBody"></tbody>
+          <tfoot>
+            <tr class="total-row"><td colspan="3">Total CAPEX</td><td class="num" id="capexTotal">–</td></tr>
+          </tfoot>
+        </table>
+        <div style="font-size:11.5px; color:var(--ink-faint); margin-top:8px;">* Pemasangan, transportasi, dan gardu pelanggan bersifat estimasi — nilai aktual tergantung medan/kondisi lokasi tujuan (jarak, akses, kontur tanah, dsb.) dan dapat berbeda dari asumsi di atas.</div>
+        <div id="garduNote"></div>
+      </div>
+
+      <!-- Revenue -->
+      <div class="card" style="margin-bottom:20px;">
+        <div class="section-title">Simulasi Pendapatan — <span id="unitLabel" style="text-transform:none;font-weight:600;"></span></div>
+        <table>
+          <tbody id="revenueBody"></tbody>
+        </table>
+        <div class="note-box info">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg>
+          <div>Tarif beli listrik PLN khusus SPKLU golongan <b>Curah Tegangan Rendah</b> sebesar Rp1.444,70/kWh, tarif jual ke pengguna Rp2.466,78/kWh → margin kotor <b>Rp1.022,08/kWh</b>.</div>
+        </div>
+      </div>
+
+      <!-- Payback chart -->
+      <div class="card">
+        <div class="section-title">Proyeksi Balik Modal</div>
+        <div class="chart-wrap">
+          <svg id="paybackChart" viewBox="0 0 640 220" style="width:100%; height:auto; overflow:visible;"></svg>
+        </div>
+        <div class="chart-legend">
+          <span><i style="background:var(--leaf)"></i> Akumulasi pendapatan bersih mitra</span>
+          <span><i style="background:var(--primary)"></i> Total CAPEX</span>
+          <span><i style="background:var(--volt-deep)"></i> Titik balik modal</span>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- ============ SPKLU CENTER INFO ============ -->
+<div class="wrap center-section" id="center">
+  <div class="section-title" style="font-size:13px;">Informasi</div>
+  <h2 class="display" style="color:var(--primary); font-size:26px; margin:0 0 6px;">Standar SPKLU Center</h2>
+  <p style="color:var(--ink-soft); font-size:14px; max-width:640px; margin:0 0 4px;">Bukan bagian dari simulator CAPEX di atas — berikut ketentuan referensi bila mitra ingin membangun lokasi berskala SPKLU Center.</p>
+
+  <div class="center-grid">
+    <div class="center-card">
+      <div class="icon"><svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M9 7h6M9 11h6M9 15h3"/></svg></div>
+      <h3>Minimum 9 Konektor</h3>
+      <p>Total konektor SPKLU terpasang pada satu lokasi SPKLU Center minimal 9 unit konektor.</p>
+    </div>
+    <div class="center-card">
+      <div class="icon"><svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 3 14h7l-1 8 11-14h-8l1-6z"/></svg></div>
+      <h3>Fast &amp; Ultrafast Charger</h3>
+      <p>Minimal 4 mesin fast/ultrafast charger (setara 8 konektor) dari total konektor yang tersedia.</p>
+    </div>
+    <div class="center-card">
+      <div class="icon"><svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="6" r="3"/><path d="M13 6H8a4 4 0 0 0-4 4v1"/><path d="M4 17h5l2 3h4l2-3h3"/></svg></div>
+      <h3>Roda 2 / SPBKLU</h3>
+      <p>Diperbolehkan pada lokasi <b>non rest area</b>. Untuk lokasi <b>rest area</b>, seluruh unit wajib roda 4 (tidak ada alokasi roda 2/SPBKLU).</p>
+    </div>
+    <div class="center-card">
+      <div class="icon"><svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3-9 4 18 3-9h4"/></svg></div>
+      <h3>Lounge &amp; Shelter</h3>
+      <p>Wajib tersedia lounge dan shelter sesuai standar PLN untuk kenyamanan pengguna selama proses pengisian.</p>
+      <div class="badge-est">≈ Rp700 juta / lokasi</div>
+    </div>
+  </div>
+</div>
+
+<footer id="asumsi">
+  <b style="color:var(--ink-soft);">Asumsi &amp; sumber data</b>
+  <div class="assum">
+    • Komponen CAPEX (harga mesin, pemasangan, transportasi, NIDI SLO, perizinan, instalasi kelistrikan, gardu pelanggan) mengikuti tabel "Harga Material" pada file yang diunggah.<br>
+    • Gardu pelanggan dikenakan satu kali per lokasi apabila total kapasitas terpasang (jumlah mesin × kapasitas) melebihi 200 kW — bukan per mesin.<br>
+    • Compatibility test Rp10.000.000 dikenakan satu kali per kombinasi brand + kapasitas, kecuali sudah pernah dilakukan sebelumnya.<br>
+    • Rata-rata transaksi/hari dan kWh/transaksi/hari bersumber dari tabel "Potensi Revenue" per PLN Unit Induk Distribusi, dikalikan jumlah mesin yang disimulasikan.<br>
+    • Tarif beli listrik PLN telah diperbarui ke golongan Curah Tegangan Rendah (Rp1.444,70/kWh); tarif jual ke pengguna SPKLU Rp2.466,78/kWh; margin Rp1.022,08/kWh.<br>
+    • Payback period dihitung dari porsi bagi hasil mitra (sesuai skema &amp; slider) dibagi estimasi pendapatan bersih harian, tidak memperhitungkan biaya operasional, pajak, atau depresiasi lanjutan.<br>
+    • Kebutuhan lahan = jumlah mesin × (3×5 m² area parkir + 2×2 m² area mesin).
+  </div>
+</footer>
+
+<script>
+/* ============ DATA ============ */
+const MATERIAL = {
+  22:  {harga:15510000,  pemasangan:20000000, transportasi:7000000,  nidislo:1290000, perizinan:5000000, instalasi:22287000,  gardu:0},
+  60:  {harga:232293000, pemasangan:40000000, transportasi:15000000, nidislo:2950000, perizinan:5000000, instalasi:79942500,  gardu:0},
+  120: {harga:263460000, pemasangan:50000000, transportasi:20000000, nidislo:4940000, perizinan:5000000, instalasi:113925000, gardu:0},
+  200: {harga:449327000, pemasangan:60000000, transportasi:30000000, nidislo:6440000, perizinan:5000000, instalasi:151440000, gardu:400000000}
+};
+const GARDU_FEE = 400000000;
+const COMPAT_COST = 10000000;
+const LAND_PARKIR = 15; // 3x5 m2
+const LAND_MESIN = 4;   // 2x2 m2
+const TARIF_BELI = 1444.70;   // Curah Tegangan Rendah
+const TARIF_JUAL = 2466.78;
+const MARGIN = +(TARIF_JUAL - TARIF_BELI).toFixed(2); // 1022.08
+
+const PROVINCES = [
+  ["ACEH","ACEH"],["SUMATERA UTARA","SUMUT"],["SUMATERA BARAT","SUMBAR"],["JAMBI","S2JB"],
+  ["SUMATERA SELATAN","S2JB"],["BENGKULU","S2JB"],["KEP. BANGKA BELITUNG","BABEL"],["LAMPUNG","LAMPUNG"],
+  ["KEPULAUAN RIAU","RKR"],["RIAU","RKR"],["KALIMANTAN BARAT","KALBAR"],["KALIMANTAN SELATAN","KALSELTENG"],
+  ["KALIMANTAN TENGAH","KALSELTENG"],["KALIMANTAN TIMUR","KALTIMRA"],["KALIMANTAN UTARA","KALTIMRA"],
+  ["SULAWESI UTARA","SULUTTENGGO"],["SULAWESI TENGAH","SULUTTENGGO"],["GORONTALO","SULUTTENGGO"],
+  ["SULAWESI SELATAN","SULSELRABAR"],["SULAWESI TENGGARA","SULSELRABAR"],["SULAWESI BARAT","SULSELRABAR"],
+  ["MALUKU UTARA","MMU"],["MALUKU","MMU"],["PAPUA","P2B"],["PAPUA BARAT","P2B"],
+  ["NTT","NTT"],["NTB","NTB"],["JAWA TIMUR","JATIM"],["JAWA TENGAH","JATENG DIY"],
+  ["DI YOGYAKARTA","JATENG DIY"],["JAWA BARAT","JABAR"],["DKI JAKARTA","JAYA"],["BALI","BALI"],["BANTEN","BANTEN"]
+];
+
+const REVENUE = {"ACEH": {"trans": {"22": 1, "60": 1, "120": 1, "200": 1}, "kwh": {"22": 17.025, "60": 21.53, "120": 20, "200": 20}}, "SUMUT": {"trans": {"22": 5, "60": 11.254, "120": 5, "200": 11.588}, "kwh": {"22": 11.162, "60": 36.625, "120": 23.535, "200": 11.162}}, "SUMBAR": {"trans": {"22": 5, "60": 2.996, "120": 2, "200": 2}, "kwh": {"22": 15.054, "60": 32.845, "120": 33.212, "200": 15.054}}, "S2JB": {"trans": {"22": 3.833, "60": 11.133, "120": 2, "200": 4}, "kwh": {"22": 12.546, "60": 30.235, "120": 20.952, "200": 15}}, "BABEL": {"trans": {"22": 1.672, "60": 1, "120": 1, "200": 1}, "kwh": {"22": 14.691, "60": 30, "120": 20, "200": 20}}, "LAMPUNG": {"trans": {"22": 5, "60": 3, "120": 3, "200": 7.471}, "kwh": {"22": 13.735, "60": 26.355, "120": 19.771, "200": 15}}, "RKR": {"trans": {"22": 1.639, "60": 10, "120": 2, "200": 1.229}, "kwh": {"22": 21.313, "60": 30, "120": 31.591, "200": 21.313}}, "KALBAR": {"trans": {"22": 2.483, "60": 6.292, "120": 2, "200": 1}, "kwh": {"22": 17.818, "60": 26.957, "120": 20, "200": 20}}, "KALSELTENG": {"trans": {"22": 2, "60": 1, "120": 2, "200": 1}, "kwh": {"22": 15.626, "60": 30, "120": 20, "200": 20}}, "KALTIMRA": {"trans": {"22": 2, "60": 6.625, "120": 10.983, "200": 3.65}, "kwh": {"22": 18.316, "60": 21.701, "120": 26.646, "200": 18.316}}, "SULUTTENGGO": {"trans": {"22": 1, "60": 1.262, "120": 2, "200": 1}, "kwh": {"22": 20, "60": 29.201, "120": 20, "200": 20}}, "SULSELRABAR": {"trans": {"22": 3, "60": 5.833, "120": 5, "200": 5}, "kwh": {"22": 18.959, "60": 33.533, "120": 20, "200": 20}}, "MMU": {"trans": {"22": 1, "60": 1, "120": 1, "200": 1}, "kwh": {"22": 9.404, "60": 16.438, "120": 20, "200": 20}}, "P2B": {"trans": {"22": 1, "60": 1, "120": 1, "200": 1}, "kwh": {"22": 20, "60": 31.837, "120": 20, "200": 20}}, "NTT": {"trans": {"22": 1, "60": 1, "120": 1, "200": 1}, "kwh": {"22": 17.249, "60": 33.44, "120": 20, "200": 20}}, "NTB": {"trans": {"22": 1.267, "60": 1, "120": 1, "200": 1}, "kwh": {"22": 12.353, "60": 31.309, "120": 20, "200": 20}}, "JATIM": {"trans": {"22": 4, "60": 11, "120": 6, "200": 11}, "kwh": {"22": 10.492, "60": 29.796, "120": 27.291, "200": 22}}, "JATENG DIY": {"trans": {"22": 4, "60": 12, "120": 10, "200": 10}, "kwh": {"22": 9.85, "60": 26.909, "120": 34.618, "200": 21}}, "JABAR": {"trans": {"22": 5, "60": 14, "120": 10, "200": 12}, "kwh": {"22": 10.87, "60": 28.567, "120": 31.648, "200": 25}}, "JAYA": {"trans": {"22": 6, "60": 15, "120": 15, "200": 15}, "kwh": {"22": 12.701, "60": 28.974, "120": 30.458, "200": 30}}, "BALI": {"trans": {"22": 4, "60": 10, "120": 10, "200": 10}, "kwh": {"22": 9.975, "60": 21.781, "120": 26.544, "200": 20}}, "BANTEN": {"trans": {"22": 6, "60": 10, "120": 12, "200": 12}, "kwh": {"22": 13.803, "60": 27.914, "120": 27.572, "200": 25}}};
+
+/* ============ STATE ============ */
+let state = { machines:[{cap:60, qty:1, brand:'', compatDone:false}], scheme:'2', subrole:'ev', ev:78, lahan:20, transMult:100, kwhMult:100 };
+let machineIdSeq = 1;
+
+const fmtRp = n => 'Rp' + Math.round(n).toLocaleString('id-ID');
+const fmtRp2 = n => 'Rp' + n.toLocaleString('id-ID', {minimumFractionDigits:2, maximumFractionDigits:2});
+
+/* ---------- populate province select ---------- */
+const provSel = document.getElementById('province');
+PROVINCES.forEach((p,i)=>{
+  const o = document.createElement('option');
+  o.value = p[1]; o.textContent = p[0]; if(p[0]==='JAWA BARAT') o.selected = true;
+  provSel.appendChild(o);
+});
+state.unit = 'JABAR';
+
+/* ---------- dynamic machine combination list ---------- */
+const machineListEl = document.getElementById('machineList');
+const CAP_OPTIONS = [22,60,120,200];
+
+function renderMachineList(){
+  machineListEl.innerHTML = state.machines.map((m, idx)=>{
+    const capOpts = CAP_OPTIONS.map(c=>`<option value="${c}" ${m.cap===c?'selected':''}>${c} kW</option>`).join('');
+    return `
+    <div class="machine-row" data-idx="${idx}">
+      <div class="machine-row-head">
+        <span class="tag-num">Mesin ${idx+1}</span>
+        ${state.machines.length>1 ? `<button type="button" class="remove-btn" data-remove="${idx}">✕</button>` : ''}
+      </div>
+      <div class="machine-row-grid">
+        <div>
+          <span class="cap-label">Kapasitas</span>
+          <select data-field="cap" data-idx="${idx}">${capOpts}</select>
+        </div>
+        <div>
+          <span class="cap-label">Qty</span>
+          <input type="number" min="1" max="50" value="${m.qty}" data-field="qty" data-idx="${idx}">
+        </div>
+      </div>
+      <input type="text" placeholder="Brand charger (mis. Hitachi, ABB...)" value="${m.brand}" data-field="brand" data-idx="${idx}">
+      <div class="checkbox-row">
+        <input type="checkbox" ${m.compatDone?'checked':''} data-field="compatDone" data-idx="${idx}" id="compat_${idx}">
+        <label for="compat_${idx}" style="margin:0;font-weight:500;">Brand &amp; kapasitas ini sudah pernah lolos compatibility test</label>
+      </div>
+    </div>`;
+  }).join('');
+
+  machineListEl.querySelectorAll('select[data-field=cap]').forEach(el=>el.addEventListener('change', e=>{
+    state.machines[+e.target.dataset.idx].cap = +e.target.value; render();
+  }));
+  machineListEl.querySelectorAll('input[data-field=qty]').forEach(el=>el.addEventListener('input', e=>{
+    state.machines[+e.target.dataset.idx].qty = Math.max(1, +e.target.value || 1); render();
+  }));
+  machineListEl.querySelectorAll('input[data-field=brand]').forEach(el=>el.addEventListener('input', e=>{
+    state.machines[+e.target.dataset.idx].brand = e.target.value; render();
+  }));
+  machineListEl.querySelectorAll('input[data-field=compatDone]').forEach(el=>el.addEventListener('change', e=>{
+    state.machines[+e.target.dataset.idx].compatDone = e.target.checked; render();
+  }));
+  machineListEl.querySelectorAll('[data-remove]').forEach(el=>el.addEventListener('click', e=>{
+    state.machines.splice(+e.target.dataset.remove, 1);
+    renderMachineList(); render();
+  }));
+}
+document.getElementById('addMachineBtn').addEventListener('click', ()=>{
+  state.machines.push({cap:60, qty:1, brand:'', compatDone:false});
+  renderMachineList(); render();
+});
+renderMachineList();
+
+provSel.addEventListener('change', e=>{ state.unit = e.target.value; render(); });
+
+const transSlider = document.getElementById('transSlider');
+const kwhSlider = document.getElementById('kwhSlider');
+transSlider.addEventListener('input', e=>{ state.transMult = +e.target.value; render(); });
+kwhSlider.addEventListener('input', e=>{ state.kwhMult = +e.target.value; render(); });
+
+document.querySelectorAll('input[name=scheme]').forEach(r=>r.addEventListener('change', e=>{
+  state.scheme = e.target.value;
+  document.getElementById('subRoleField').style.display = state.scheme==='3' ? 'block':'none';
+  updateSchemeUI();
+  render();
+}));
+document.querySelectorAll('input[name=subrole]').forEach(r=>r.addEventListener('change', e=>{
+  state.subrole = e.target.value; render();
+}));
+
+/* ---------- sliders (independent, validated) ---------- */
+const evSlider = document.getElementById('evSlider');
+const lahanSlider = document.getElementById('lahanSlider');
+function syncSliders(){
+  state.ev = +evSlider.value; state.lahan = +lahanSlider.value;
+  document.getElementById('evVal').textContent = state.ev + '%';
+  document.getElementById('lahanVal').textContent = state.lahan + '%';
+  const total = state.ev + state.lahan + 2;
+  const sumBar = document.getElementById('sumBar');
+  const warn = document.getElementById('sumWarn');
+  document.getElementById('sumTotal').textContent = total + '%';
+  if(total !== 100){
+    sumBar.classList.add('invalid'); warn.classList.add('show');
+  } else {
+    sumBar.classList.remove('invalid'); warn.classList.remove('show');
+  }
+  render();
+}
+evSlider.addEventListener('input', syncSliders);
+lahanSlider.addEventListener('input', syncSliders);
+
+function updateSchemeUI(){
+  const isSkema2 = state.scheme === '2';
+  evSlider.disabled = isSkema2;
+  lahanSlider.disabled = isSkema2;
+  document.getElementById('evSliderBlock').style.opacity = isSkema2 ? .45 : 1;
+  document.getElementById('lahanSliderBlock').style.opacity = isSkema2 ? .45 : 1;
+  document.getElementById('skema2Note').style.display = isSkema2 ? 'flex' : 'none';
+  document.getElementById('sumBar').style.display = isSkema2 ? 'none' : 'flex';
+  document.getElementById('sumWarn').classList.remove('show');
+}
+
+/* ============ RENDER ============ */
+function render(){
+  // ---- aggregate machines by capacity (material & revenue rates depend on capacity, not brand) ----
+  const capQtyMap = {};
+  state.machines.forEach(m=> capQtyMap[m.cap] = (capQtyMap[m.cap]||0) + m.qty);
+  const capsUsed = Object.keys(capQtyMap).map(Number).sort((a,b)=>a-b);
+  const totalQtyAll = state.machines.reduce((s,m)=>s+m.qty,0);
+  const totalCapKw = capsUsed.reduce((s,c)=> s + c*capQtyMap[c], 0);
+  const comboLabel = capsUsed.map(c=>`${capQtyMap[c]}×${c}kW`).join(' + ');
+  document.getElementById('totalCapHint').innerHTML = `Kombinasi: <b>${comboLabel}</b> → Total kapasitas terpasang: <b>${totalCapKw} kW</b> (${totalQtyAll} unit mesin)`;
+
+  // ---- CAPEX per capacity group ----
+  let capexBody = '';
+  let runningTotal = 0;
+  capsUsed.forEach(cap=>{
+    const qty = capQtyMap[cap];
+    const mat = MATERIAL[cap];
+    const items = [
+      ['Harga mesin', mat.harga],
+      ['Pemasangan *', mat.pemasangan],
+      ['Transportasi *', mat.transportasi],
+      ['NIDI SLO', mat.nidislo],
+      ['Perizinan', mat.perizinan],
+      ['Instalasi kelistrikan', mat.instalasi],
+    ];
+    capexBody += `<tr><td colspan="4" style="font-weight:700; color:var(--primary); padding-top:16px; border-bottom:1.5px solid var(--line);">Kapasitas ${cap} kW × ${qty} unit</td></tr>`;
+    items.forEach(([label, val])=>{
+      const sub = val * qty;
+      runningTotal += sub;
+      capexBody += `<tr><td>${label}</td><td class="num">${fmtRp(val)}</td><td class="num">${qty}</td><td class="num">${fmtRp(sub)}</td></tr>`;
+    });
+  });
+
+  // ---- compatibility test: 1x per unique brand + kapasitas combo ----
+  const compatGroups = {};
+  state.machines.forEach(m=>{
+    const key = (m.brand||'').trim().toLowerCase() + '|' + m.cap;
+    if(!compatGroups[key]) compatGroups[key] = {cap:m.cap, brand:(m.brand||'(tanpa nama brand)'), done:false};
+    if(m.compatDone) compatGroups[key].done = true;
+  });
+  let compatCost = 0;
+  const compatRows = Object.values(compatGroups).map(g=>{
+    const cost = g.done ? 0 : COMPAT_COST;
+    compatCost += cost;
+    return `<tr><td>Compatibility test — ${g.brand}, ${g.cap} kW</td><td class="num">${fmtRp(COMPAT_COST)}</td><td class="num">${g.done?'0 (sudah)':'1'}</td><td class="num">${fmtRp(cost)}</td></tr>`;
+  }).join('');
+  capexBody += `<tr><td colspan="4" style="font-weight:700; color:var(--primary); padding-top:16px; border-bottom:1.5px solid var(--line);">Compatibility Test (1x / brand + kapasitas)</td></tr>` + compatRows;
+  runningTotal += compatCost;
+
+  // ---- gardu pelanggan: 1x per lokasi if total kW > 200 ----
+  const garduApplies = totalCapKw > 200;
+  const garduCost = garduApplies ? GARDU_FEE : 0;
+  capexBody += `<tr><td colspan="4" style="font-weight:700; color:var(--primary); padding-top:16px; border-bottom:1.5px solid var(--line);">Gardu Pelanggan</td></tr>`;
+  capexBody += `<tr><td>Gardu pelanggan (1x / lokasi) *</td><td class="num">${fmtRp(GARDU_FEE)}</td><td class="num">${garduApplies?'1':'0'}</td><td class="num">${fmtRp(garduCost)}</td></tr>`;
+  runningTotal += garduCost;
+
+  document.getElementById('capexBody').innerHTML = capexBody;
+  document.getElementById('capexTotal').textContent = fmtRp(runningTotal);
+  document.getElementById('statCapex').innerHTML = fmtRp(runningTotal);
+
+  const garduNoteEl = document.getElementById('garduNote');
+  if(garduApplies){
+    garduNoteEl.innerHTML = `<div class="note-box gardu-on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.86 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.86a2 2 0 0 0-3.4 0Z"/></svg><div>Kombinasi <b>${comboLabel}</b> = total kapasitas terpasang <b>${totalCapKw} kW</b>, melebihi 200 kVA sehingga golongan pelanggan berubah menjadi <b>tegangan menengah</b>, dan biaya gardu pelanggan <b>${fmtRp(GARDU_FEE)}</b> berlaku — dikenakan satu kali untuk seluruh kombinasi mesin di lokasi ini, bukan per unit.</div></div>`;
+  } else {
+    garduNoteEl.innerHTML = `<div class="note-box gardu-off"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 12 2 2 4-4"/><circle cx="12" cy="12" r="9"/></svg><div>Kombinasi <b>${comboLabel}</b> = total kapasitas terpasang <b>${totalCapKw} kW</b>, masih di bawah/sama dengan 200 kW, biaya gardu pelanggan belum berlaku.</div></div>`;
+  }
+
+  // ---- Land ----
+  const landTotal = totalQtyAll * (LAND_PARKIR + LAND_MESIN);
+  document.getElementById('statLand').innerHTML = `${landTotal} <small>m²</small>`;
+
+  // ---- Revenue (aggregated across all capacities in the combination) ----
+  const rev = REVENUE[state.unit];
+  const transDeltaPct = state.transMult - 100;
+  const kwhDeltaPct = state.kwhMult - 100;
+
+  let dailyKwhTotal = 0;
+  let revRows = '';
+  capsUsed.forEach(cap=>{
+    const qty = capQtyMap[cap];
+    const transBaseline = rev.trans[cap];
+    const kwhBaseline = rev.kwh[cap];
+    const transPerMachine = transBaseline * (state.transMult/100);
+    const kwhPerTrans = kwhBaseline * (state.kwhMult/100);
+    const subKwh = transPerMachine * kwhPerTrans * qty;
+    dailyKwhTotal += subKwh;
+    revRows += `<tr><td>${cap} kW × ${qty} unit — transaksi/hari: ${transPerMachine.toFixed(2)} (PLN ${transBaseline.toFixed(2)}), kWh/transaksi: ${kwhPerTrans.toFixed(2)} (PLN ${kwhBaseline.toFixed(2)})</td><td class="num">${subKwh.toFixed(1)} kWh</td></tr>`;
+  });
+  const dailyGrossMargin = dailyKwhTotal * MARGIN;
+
+  // update sensitivity slider labels (baseline shown = weighted context for the combo, using first capacity as reference display)
+  document.getElementById('transVal').textContent = state.transMult + '% dari realisasi PLN';
+  document.getElementById('transDelta').innerHTML = transDeltaPct===0 ? '<span style="color:var(--ink-faint)">= realisasi PLN</span>' : (transDeltaPct>0 ? `<span style="color:var(--leaf)">▲ ${transDeltaPct}% di atas PLN</span>` : `<span style="color:var(--danger)">▼ ${Math.abs(transDeltaPct)}% di bawah PLN</span>`);
+  document.getElementById('kwhVal').textContent = state.kwhMult + '% dari realisasi PLN';
+  document.getElementById('kwhDelta').innerHTML = kwhDeltaPct===0 ? '<span style="color:var(--ink-faint)">= realisasi PLN</span>' : (kwhDeltaPct>0 ? `<span style="color:var(--leaf)">▲ ${kwhDeltaPct}% di atas PLN</span>` : `<span style="color:var(--danger)">▼ ${Math.abs(kwhDeltaPct)}% di bawah PLN</span>`);
+
+  // sharing
+  let mitraSharePct;
+  if(state.scheme === '1'){ mitraSharePct = state.lahan; }
+  else if(state.scheme === '2'){ mitraSharePct = 98; }
+  else { mitraSharePct = state.subrole === 'ev' ? state.ev : state.lahan; }
+  const shareValid = state.scheme === '2' ? true : (state.ev + state.lahan + 2) === 100;
+  const dailyMitraShare = dailyGrossMargin * (mitraSharePct/100);
+  const monthlyMitraShare = dailyMitraShare * 30;
+
+  document.getElementById('unitLabel').textContent = provSel.options[provSel.selectedIndex].textContent + ' (' + state.unit + ')';
+  document.getElementById('unitHint').textContent = 'PLN Unit Induk Distribusi: ' + state.unit;
+
+  let revBody = '';
+  revBody += `<tr><td>Tarif beli listrik ke PLN /kWh</td><td class="num">${fmtRp2(TARIF_BELI)}</td></tr>`;
+  revBody += `<tr><td>Tarif jual listrik ke end user /kWh</td><td class="num">${fmtRp2(TARIF_JUAL)}</td></tr>`;
+  revBody += `<tr><td>Margin kotor / kWh (jual − beli)</td><td class="num">${fmtRp2(MARGIN)}</td></tr>`;
+  revBody += revRows;
+  revBody += `<tr><td>Total kWh terjual / hari (seluruh kombinasi)</td><td class="num">${dailyKwhTotal.toFixed(1)} kWh</td></tr>`;
+  revBody += `<tr><td>Total margin kotor / hari</td><td class="num">${fmtRp(dailyGrossMargin)}</td></tr>`;
+  revBody += `<tr><td>Porsi bagi hasil mitra (${state.scheme==='3' ? (state.subrole==='ev'?'EV Charger':'Lahan') : (state.scheme==='1'?'Lahan':'EV Charger + Lahan, tetap')})</td><td class="num">${mitraSharePct}%</td></tr>`;
+  revBody += `<tr class="total-row"><td>Pendapatan bersih mitra / hari</td><td class="num">${fmtRp(dailyMitraShare)}</td></tr>`;
+  revBody += `<tr class="total-row"><td>Pendapatan bersih mitra / bulan (≈30 hari)</td><td class="num">${fmtRp(monthlyMitraShare)}</td></tr>`;
+  document.getElementById('revenueBody').innerHTML = revBody;
+
+  // ---- Payback ----
+  const paybackEl = document.getElementById('statPayback');
+  const paybackSubEl = document.getElementById('statPaybackSub');
+  let paybackMonths = null;
+  if(!shareValid){
+    paybackEl.innerHTML = `<small style="font-size:14px;">Set bagi hasil = 100%</small>`;
+    paybackSubEl.textContent = '';
+  } else if(dailyMitraShare <= 0){
+    paybackEl.innerHTML = `<small style="font-size:14px;">Belum ada pendapatan</small>`;
+    paybackSubEl.textContent = '';
+  } else {
+    paybackMonths = runningTotal / monthlyMitraShare;
+    if(paybackMonths > 240){
+      paybackEl.innerHTML = `<small style="font-size:14px;">&gt; 20 tahun</small>`;
+      paybackSubEl.textContent = `≈ ${(paybackMonths/12).toFixed(1)} tahun total`;
+    } else {
+      const yrs = Math.floor(paybackMonths/12);
+      const mos = Math.round(paybackMonths%12);
+      const yrsDecimal = (paybackMonths/12).toFixed(1);
+      paybackEl.innerHTML = `${yrs}<small> th </small>${mos}<small> bln</small>`;
+      paybackSubEl.textContent = `= ${paybackMonths.toFixed(1)} bulan · ≈ ${yrsDecimal} tahun total`;
+    }
+  }
+
+  drawChart(runningTotal, monthlyMitraShare, shareValid && dailyMitraShare>0 ? paybackMonths : null);
+}
+
+/* ---------- payback chart (SVG) ---------- */
+function drawChart(capex, monthlyIncome, paybackMonths){
+  const svg = document.getElementById('paybackChart');
+  const W = 640, H = 220, padL = 60, padB = 30, padT = 14, padR = 14;
+  const plotW = W - padL - padR, plotH = H - padT - padB;
+
+  let horizon = paybackMonths ? Math.min(Math.max(paybackMonths*1.4, 12), 240) : 60;
+  horizon = Math.ceil(horizon/6)*6;
+  const maxY = Math.max(capex, monthlyIncome*horizon) * 1.08 || 1;
+
+  const xAt = m => padL + (m/horizon)*plotW;
+  const yAt = v => padT + plotH - (v/maxY)*plotH;
+
+  let points = [];
+  for(let m=0; m<=horizon; m+= horizon/40){
+    points.push([xAt(m), yAt(monthlyIncome*m)]);
+  }
+  const pathD = 'M' + points.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' L');
+
+  const capexY = yAt(capex);
+
+  let markerSvg = '';
+  if(paybackMonths && paybackMonths <= horizon){
+    const mx = xAt(paybackMonths);
+    markerSvg = `
+      <line x1="${mx}" y1="${padT}" x2="${mx}" y2="${padT+plotH}" stroke="var(--volt-deep)" stroke-width="2" stroke-dasharray="4 4"/>
+      <circle cx="${mx}" cy="${capexY}" r="5" fill="var(--volt-deep)"/>
+      <text x="${mx}" y="${padT-2}" font-size="11" fill="var(--volt-deep)" font-family="JetBrains Mono" text-anchor="middle" font-weight="700">${paybackMonths.toFixed(1)} bln</text>
+    `;
+  }
+
+  // y axis labels (0, capex)
+  const yLabels = `
+    <text x="${padL-8}" y="${padT+plotH+4}" font-size="10" fill="var(--ink-faint)" text-anchor="end" font-family="JetBrains Mono">0</text>
+    <text x="${padL-8}" y="${capexY+4}" font-size="10" fill="var(--ink-faint)" text-anchor="end" font-family="JetBrains Mono">${(capex/1e6).toFixed(0)}jt</text>
+  `;
+  // x axis labels
+  let xLabels = '';
+  for(let m=0; m<=horizon; m+=Math.max(6, Math.round(horizon/6/6)*6)){
+    xLabels += `<text x="${xAt(m)}" y="${padT+plotH+18}" font-size="10" fill="var(--ink-faint)" text-anchor="middle" font-family="JetBrains Mono">${m}bln</text>`;
+  }
+
+  svg.innerHTML = `
+    <line x1="${padL}" y1="${padT+plotH}" x2="${padL+plotW}" y2="${padT+plotH}" stroke="var(--line)" stroke-width="1.5"/>
+    <line x1="${padL}" y1="${padT}" x2="${padL}" y2="${padT+plotH}" stroke="var(--line)" stroke-width="1.5"/>
+    <line x1="${padL}" y1="${capexY}" x2="${padL+plotW}" y2="${capexY}" stroke="var(--primary)" stroke-width="1.5" stroke-dasharray="5 4"/>
+    <path d="${pathD}" fill="none" stroke="var(--leaf)" stroke-width="2.5"/>
+    ${markerSvg}
+    ${yLabels}
+    ${xLabels}
+  `;
+}
+
+updateSchemeUI();
+syncSliders();
+render();
+</script>
+</body>
+</html>
